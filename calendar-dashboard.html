@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendar Intelligence Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3d;
+    --accent: #7c6af7;
+    --accent2: #f7a26a;
+    --accent3: #6af7c8;
+    --accent4: #f76a8a;
+    --text: #e8e8f0;
+    --text-dim: #7a7a9a;
+    --text-dimmer: #3a3a5a;
+    --success: #6af7c8;
+    --warning: #f7a26a;
+    --danger: #f76a8a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 600px 400px at 20% 20%, rgba(124,106,247,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 400px 600px at 80% 70%, rgba(106,247,200,0.04) 0%, transparent 70%),
+      radial-gradient(ellipse 300px 300px at 60% 10%, rgba(247,162,106,0.04) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 40px 32px;
+  }
+
+  /* Header */
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 48px;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .header-left h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--text) 0%, var(--accent) 60%, var(--accent3) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header-left .subtitle {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-top: 8px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .header-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  .date-nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .date-nav button {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .date-nav button:hover { border-color: var(--accent); color: var(--accent); }
+
+  #current-date-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    min-width: 180px;
+    text-align: center;
+  }
+
+  .date-picker-wrapper {
+    position: relative;
+  }
+  #date-picker {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: border-color 0.15s;
+    appearance: none;
+  }
+  #date-picker:focus { outline: none; border-color: var(--accent); }
+
+  /* Auth section */
+  #auth-section {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    gap: 24px;
+    animation: fadeIn 0.5s ease;
+  }
+
+  .auth-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px;
+    max-width: 500px;
+    width: 100%;
+    text-align: center;
+  }
+
+  .auth-card .icon {
+    font-size: 3rem;
+    margin-bottom: 20px;
+    display: block;
+  }
+
+  .auth-card h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  .auth-card p {
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    line-height: 1.7;
+    margin-bottom: 28px;
+  }
+
+  .config-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 24px;
+    text-align: left;
+  }
+
+  .config-form label {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    display: block;
+  }
+
+  .config-form input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    transition: border-color 0.15s;
+  }
+  .config-form input:focus { outline: none; border-color: var(--accent); }
+  .config-form input::placeholder { color: var(--text-dimmer); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #9d8af7);
+    border: none;
+    color: white;
+    padding: 14px 32px;
+    border-radius: 12px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, transparent, rgba(255,255,255,0.1));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .btn-primary:hover::after { opacity: 1; }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(124,106,247,0.4); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .setup-hint {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    line-height: 1.8;
+    text-align: left;
+    max-width: 500px;
+    width: 100%;
+  }
+  .setup-hint strong { color: var(--accent); }
+  .setup-hint code {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-size: 0.76rem;
+    color: var(--accent3);
+  }
+  .setup-hint ol { padding-left: 18px; }
+  .setup-hint li { margin-bottom: 6px; }
+
+  /* Dashboard */
+  #dashboard-section { display: none; animation: fadeIn 0.5s ease; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+    animation: fadeIn 0.5s ease both;
+  }
+  .kpi-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--card-color, var(--accent)), transparent);
+  }
+
+  .kpi-card .kpi-label {
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+
+  .kpi-card .kpi-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.4rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--card-color, var(--text));
+    margin-bottom: 6px;
+  }
+
+  .kpi-card .kpi-sub {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+  }
+
+  .kpi-card .kpi-icon {
+    position: absolute;
+    top: 20px; right: 20px;
+    font-size: 1.4rem;
+    opacity: 0.4;
+  }
+
+  /* Wide cards */
+  .kpi-wide {
+    grid-column: span 2;
+  }
+  @media (max-width: 768px) { .kpi-wide { grid-column: span 1; } }
+
+  /* Meeting list */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin-bottom: 16px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .meeting-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 32px;
+  }
+
+  .meeting-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: grid;
+    grid-template-columns: auto 1fr auto auto auto;
+    align-items: center;
+    gap: 16px;
+    transition: border-color 0.15s;
+    animation: fadeIn 0.4s ease both;
+    position: relative;
+    overflow: hidden;
+  }
+  .meeting-row:hover { border-color: var(--border); background: var(--surface2); }
+
+  .meeting-row.double-booked {
+    border-color: rgba(247,106,138,0.4);
+    background: rgba(247,106,138,0.04);
+  }
+  .meeting-row.double-booked::after {
+    content: 'OVERLAP';
+    position: absolute;
+    top: 8px; right: 8px;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    color: var(--danger);
+    background: rgba(247,106,138,0.15);
+    padding: 2px 8px;
+    border-radius: 4px;
+  }
+
+  .meeting-time {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    white-space: nowrap;
+    min-width: 100px;
+  }
+
+  .meeting-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.9rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .meeting-duration {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+
+  .meeting-people {
+    font-size: 0.75rem;
+    color: var(--accent3);
+    white-space: nowrap;
+  }
+
+  .meeting-cost {
+    font-size: 0.78rem;
+    color: var(--warning);
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.65rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .badge-recurring { background: rgba(124,106,247,0.15); color: var(--accent); }
+  .badge-adhoc { background: rgba(247,162,106,0.15); color: var(--warning); }
+
+  .meeting-header-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto auto auto;
+    gap: 16px;
+    padding: 8px 20px;
+    font-size: 0.65rem;
+    color: var(--text-dimmer);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: -4px;
+  }
+
+  /* Loading */
+  .loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 80px;
+    gap: 20px;
+    color: var(--text-dim);
+  }
+
+  .spinner {
+    width: 40px; height: 40px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Status bar */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    margin-bottom: 32px;
+    padding: 10px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  .status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--success);
+    animation: pulse 2s ease infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+  .status-bar .spacer { flex: 1; }
+
+  .btn-small {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-small:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 48px;
+    color: var(--text-dim);
+    font-size: 0.85rem;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+  }
+  .empty-state .emoji { font-size: 2rem; margin-bottom: 12px; display: block; }
+
+  /* Cost breakdown */
+  .cost-bar-wrap {
+    margin-top: 16px;
+  }
+  .cost-bar-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  .cost-bar-track {
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .cost-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--accent2), var(--danger));
+    transition: width 1s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
+  /* Error */
+  .error-banner {
+    background: rgba(247,106,138,0.1);
+    border: 1px solid rgba(247,106,138,0.3);
+    color: var(--danger);
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-size: 0.8rem;
+    margin-bottom: 20px;
+  }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .kpi-grid { grid-template-columns: 1fr 1fr; }
+    .meeting-row { grid-template-columns: 1fr; }
+    .meeting-header-row { display: none; }
+    header { flex-direction: column; align-items: flex-start; }
+    .header-right { align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="header-left">
+      <h1>CAL INTELLIGENCE</h1>
+      <p class="subtitle">Daily Meeting Metrics Dashboard</p>
+    </div>
+    <div class="header-right" id="header-controls" style="display:none;">
+      <div class="date-nav">
+        <button id="prev-day" title="Previous day">‹</button>
+        <span id="current-date-label">Today</span>
+        <button id="next-day" title="Next day">›</button>
+      </div>
+      <input type="date" id="date-picker">
+    </div>
+  </header>
+
+  <!-- AUTH SECTION -->
+  <div id="auth-section">
+    <div class="auth-card">
+      <span class="icon">📅</span>
+      <h2>Connect Google Calendar</h2>
+      <p>Enter your Google API credentials to start analysing your calendar data. Your credentials are stored only in your browser's local memory and never sent anywhere.</p>
+
+      <div class="config-form">
+        <div>
+          <label>Google Client ID</label>
+          <input type="text" id="client-id-input" placeholder="xxxxxxxxxx.apps.googleusercontent.com">
+        </div>
+        <div>
+          <label>Daily cost basis (AUD $)</label>
+          <input type="number" id="daily-cost-input" value="800" min="1">
+        </div>
+      </div>
+      <button class="btn-primary" onclick="startAuth()">🔐 Connect with Google</button>
+    </div>
+
+    <div class="setup-hint">
+      <strong>First-time setup — 3 steps:</strong>
+      <ol>
+        <li>Go to <strong>console.cloud.google.com</strong> → create a project</li>
+        <li>Enable <strong>Google Calendar API</strong> → create an <strong>OAuth 2.0 Client ID</strong> (Web app type) with <code>http://localhost</code> and your local file path as Authorised Origins</li>
+        <li>Paste the Client ID above and click Connect</li>
+      </ol>
+      <br>
+      <strong>Note:</strong> This dashboard runs entirely in your browser. No server needed. Open <code>calendar-dashboard.html</code> directly in Chrome or Edge.
+    </div>
+  </div>
+
+  <!-- DASHBOARD SECTION -->
+  <div id="dashboard-section">
+
+    <div class="status-bar">
+      <div class="status-dot"></div>
+      <span id="status-text">Connected to Google Calendar</span>
+      <span class="spacer"></span>
+      <span id="last-refreshed" style="color:var(--text-dimmer); font-size:0.68rem;"></span>
+      <button class="btn-small" onclick="refreshData()">↺ Refresh</button>
+      <button class="btn-small" onclick="signOut()">Sign out</button>
+    </div>
+
+    <div id="error-container"></div>
+
+    <div id="dashboard-content">
+      <div class="loading-state">
+        <div class="spinner"></div>
+        <span>Loading calendar data…</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Google Identity Services -->
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://apis.google.com/js/api.js"></script>
+
+<script>
+// ─────────────────────────────────────────────
+// CONFIG
+// ─────────────────────────────────────────────
+const SCOPES = 'https://www.googleapis.com/auth/calendar.readonly';
+let accessToken = null;
+let currentDate = new Date();
+currentDate.setHours(0,0,0,0);
+let dailyCost = 800;
+let clientId = '';
+
+// ─────────────────────────────────────────────
+// AUTH
+// ─────────────────────────────────────────────
+function startAuth() {
+  clientId = document.getElementById('client-id-input').value.trim();
+  dailyCost = parseFloat(document.getElementById('daily-cost-input').value) || 800;
+
+  if (!clientId) {
+    alert('Please enter your Google Client ID.');
+    return;
+  }
+
+  const client = google.accounts.oauth2.initTokenClient({
+    client_id: clientId,
+    scope: SCOPES,
+    callback: (response) => {
+      if (response.error) {
+        showError('Authentication failed: ' + response.error);
+        return;
+      }
+      accessToken = response.access_token;
+      document.getElementById('auth-section').style.display = 'none';
+      document.getElementById('dashboard-section').style.display = 'block';
+      document.getElementById('header-controls').style.display = 'flex';
+      refreshData();
+    }
+  });
+  client.requestAccessToken();
+}
+
+function signOut() {
+  accessToken = null;
+  document.getElementById('auth-section').style.display = 'flex';
+  document.getElementById('dashboard-section').style.display = 'none';
+  document.getElementById('header-controls').style.display = 'none';
+  document.getElementById('dashboard-content').innerHTML = '';
+}
+
+// ─────────────────────────────────────────────
+// DATE NAVIGATION
+// ─────────────────────────────────────────────
+function formatDateLabel(d) {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const yesterday = new Date(today); yesterday.setDate(today.getDate()-1);
+  const tomorrow = new Date(today); tomorrow.setDate(today.getDate()+1);
+  if (d.getTime() === today.getTime()) return 'Today — ' + d.toLocaleDateString('en-AU', {weekday:'short', day:'numeric', month:'short'});
+  if (d.getTime() === yesterday.getTime()) return 'Yesterday — ' + d.toLocaleDateString('en-AU', {weekday:'short', day:'numeric', month:'short'});
+  if (d.getTime() === tomorrow.getTime()) return 'Tomorrow — ' + d.toLocaleDateString('en-AU', {weekday:'short', day:'numeric', month:'short'});
+  return d.toLocaleDateString('en-AU', {weekday:'long', day:'numeric', month:'short', year:'numeric'});
+}
+
+document.getElementById('prev-day').addEventListener('click', () => {
+  currentDate.setDate(currentDate.getDate()-1);
+  updateDateUI();
+  if (accessToken) refreshData();
+});
+document.getElementById('next-day').addEventListener('click', () => {
+  currentDate.setDate(currentDate.getDate()+1);
+  updateDateUI();
+  if (accessToken) refreshData();
+});
+document.getElementById('date-picker').addEventListener('change', (e) => {
+  const [y,m,d] = e.target.value.split('-').map(Number);
+  currentDate = new Date(y, m-1, d);
+  updateDateUI();
+  if (accessToken) refreshData();
+});
+
+function updateDateUI() {
+  document.getElementById('current-date-label').textContent = formatDateLabel(currentDate);
+  const y = currentDate.getFullYear();
+  const m = String(currentDate.getMonth()+1).padStart(2,'0');
+  const d = String(currentDate.getDate()).padStart(2,'0');
+  document.getElementById('date-picker').value = `${y}-${m}-${d}`;
+}
+updateDateUI();
+
+// ─────────────────────────────────────────────
+// FETCH CALENDAR DATA
+// ─────────────────────────────────────────────
+async function fetchEvents(date) {
+  const timeMin = new Date(date); timeMin.setHours(0,0,0,0);
+  const timeMax = new Date(date); timeMax.setHours(23,59,59,999);
+
+  const url = new URL('https://www.googleapis.com/calendar/v3/calendars/primary/events');
+  url.searchParams.set('timeMin', timeMin.toISOString());
+  url.searchParams.set('timeMax', timeMax.toISOString());
+  url.searchParams.set('singleEvents', 'true');
+  url.searchParams.set('orderBy', 'startTime');
+  url.searchParams.set('maxResults', '250');
+
+  const res = await fetch(url, {
+    headers: { 'Authorization': `Bearer ${accessToken}` }
+  });
+
+  if (!res.ok) {
+    const err = await res.json();
+    throw new Error(err.error?.message || 'Failed to fetch events');
+  }
+
+  const data = await res.json();
+  return data.items || [];
+}
+
+// ─────────────────────────────────────────────
+// METRICS CALCULATION
+// ─────────────────────────────────────────────
+function calcMetrics(events, cost) {
+  // Filter to actual meetings (has start time, not all-day)
+  const meetings = events.filter(e => e.start?.dateTime && e.status !== 'cancelled');
+
+  // Parse meetings
+  const parsed = meetings.map(e => {
+    const start = new Date(e.start.dateTime);
+    const end = new Date(e.end?.dateTime || e.start.dateTime);
+    const durationMin = Math.round((end - start) / 60000);
+    const attendees = e.attendees || [];
+    const isRecurring = !!e.recurringEventId;
+    return { e, start, end, durationMin, attendees, isRecurring, title: e.summary || '(No title)' };
+  });
+
+  // Double bookings
+  const doubleBooked = new Set();
+  for (let i = 0; i < parsed.length; i++) {
+    for (let j = i+1; j < parsed.length; j++) {
+      const a = parsed[i], b = parsed[j];
+      if (a.start < b.end && b.start < a.end) {
+        doubleBooked.add(i);
+        doubleBooked.add(j);
+      }
+    }
+  }
+
+  const totalMinutes = parsed.reduce((s,m) => s + m.durationMin, 0);
+  const recurring = parsed.filter(m => m.isRecurring).length;
+  const adhoc = parsed.length - recurring;
+  const totalAttendees = parsed.reduce((s,m) => s + Math.max(1, m.attendees.length), 0);
+  const avgAttendees = parsed.length > 0 ? (totalAttendees / parsed.length) : 0;
+
+  // Cost per meeting: spread daily cost proportionally by duration
+  // Also includes attendee multiplier awareness
+  const hourlyCost = cost / 8; // assume 8hr workday
+  parsed.forEach(m => {
+    m.cost = Math.round((m.durationMin / 60) * hourlyCost * Math.max(1, m.attendees.length / Math.max(1, avgAttendees)));
+  });
+
+  const totalMeetingCost = Math.round((totalMinutes / 60) * hourlyCost);
+  const costPct = Math.min(100, Math.round((totalMeetingCost / cost) * 100));
+
+  return {
+    count: parsed.length,
+    totalMinutes,
+    totalHours: (totalMinutes / 60).toFixed(1),
+    doubleBookedCount: doubleBooked.size,
+    doubleBookedSet: doubleBooked,
+    recurring,
+    adhoc,
+    avgAttendees: avgAttendees.toFixed(1),
+    totalMeetingCost,
+    costPct,
+    meetings: parsed
+  };
+}
+
+// ─────────────────────────────────────────────
+// RENDER
+// ─────────────────────────────────────────────
+function renderDashboard(m) {
+  const colors = ['var(--accent)', 'var(--accent3)', 'var(--warning)', 'var(--danger)', 'var(--accent)', 'var(--accent3)', 'var(--warning)'];
+
+  const kpis = [
+    { label: 'Meetings today', value: m.count, sub: 'calendar events', color: colors[0], icon: '📅', delay: 0 },
+    { label: 'Time in meetings', value: `${m.totalHours}h`, sub: `${m.totalMinutes} minutes total`, color: colors[1], icon: '⏱', delay: 1 },
+    { label: 'Double booked', value: m.doubleBookedCount, sub: m.doubleBookedCount > 0 ? 'overlapping events' : 'no conflicts 🎉', color: m.doubleBookedCount > 0 ? 'var(--danger)' : 'var(--success)', icon: '⚠️', delay: 2 },
+    { label: 'Recurring', value: m.recurring, sub: `vs ${m.adhoc} ad-hoc`, color: colors[0], icon: '🔁', delay: 3 },
+    { label: 'Ad-hoc', value: m.adhoc, sub: `vs ${m.recurring} recurring`, color: colors[2], icon: '⚡', delay: 4 },
+    { label: 'Avg attendees', value: m.avgAttendees, sub: 'people per meeting', color: colors[1], icon: '👥', delay: 5 },
+  ];
+
+  const kpiHtml = kpis.map((k, i) => `
+    <div class="kpi-card" style="--card-color:${k.color}; animation-delay:${k.delay * 0.07}s">
+      <div class="kpi-label">${k.label}</div>
+      <div class="kpi-value">${k.value}</div>
+      <div class="kpi-sub">${k.sub}</div>
+      <div class="kpi-icon">${k.icon}</div>
+    </div>
+  `).join('');
+
+  // Cost KPI (wide)
+  const costKpi = `
+    <div class="kpi-card kpi-wide" style="--card-color:var(--warning); animation-delay:0.42s">
+      <div class="kpi-label">Estimated meeting cost</div>
+      <div class="kpi-value">$${m.totalMeetingCost.toLocaleString()}</div>
+      <div class="kpi-sub">of $${dailyCost.toLocaleString()} daily basis · ${m.costPct}% of day spent in meetings</div>
+      <div class="kpi-icon">💰</div>
+      <div class="cost-bar-wrap">
+        <div class="cost-bar-label">
+          <span>$0</span><span>$${m.totalMeetingCost.toLocaleString()} / $${dailyCost.toLocaleString()}</span>
+        </div>
+        <div class="cost-bar-track">
+          <div class="cost-bar-fill" id="cost-bar" style="width:0%"></div>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // Meeting rows
+  const meetingRows = m.meetings.length === 0
+    ? `<div class="empty-state"><span class="emoji">🌿</span>No meetings found for this day.<br>Enjoy the focus time!</div>`
+    : `
+      <div class="meeting-header-row">
+        <span>Time</span>
+        <span>Meeting</span>
+        <span>Duration</span>
+        <span>Attendees</span>
+        <span>Est. Cost</span>
+      </div>
+      ${m.meetings.map((mtg, i) => `
+        <div class="meeting-row ${m.doubleBookedSet.has(i) ? 'double-booked' : ''}" style="animation-delay:${i * 0.05}s">
+          <div class="meeting-time">${formatTime(mtg.start)}<br><span style="color:var(--text-dimmer)">→ ${formatTime(mtg.end)}</span></div>
+          <div>
+            <div class="meeting-title">${escapeHtml(mtg.title)}</div>
+            <span class="badge ${mtg.isRecurring ? 'badge-recurring' : 'badge-adhoc'}">${mtg.isRecurring ? '🔁 recurring' : '⚡ ad-hoc'}</span>
+          </div>
+          <div class="meeting-duration">${mtg.durationMin}min</div>
+          <div class="meeting-people">👥 ${mtg.attendees.length > 0 ? mtg.attendees.length : '—'}</div>
+          <div class="meeting-cost">~$${mtg.cost}</div>
+        </div>
+      `).join('')}
+    `;
+
+  document.getElementById('dashboard-content').innerHTML = `
+    <div class="kpi-grid">${kpiHtml}${costKpi}</div>
+    <p class="section-title">Meeting Schedule</p>
+    <div class="meeting-list">${meetingRows}</div>
+  `;
+
+  // Animate cost bar
+  setTimeout(() => {
+    const bar = document.getElementById('cost-bar');
+    if (bar) bar.style.width = m.costPct + '%';
+  }, 100);
+}
+
+// ─────────────────────────────────────────────
+// HELPERS
+// ─────────────────────────────────────────────
+function formatTime(d) {
+  return d.toLocaleTimeString('en-AU', { hour: '2-digit', minute: '2-digit', hour12: true });
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showError(msg) {
+  document.getElementById('error-container').innerHTML = `<div class="error-banner">⚠️ ${escapeHtml(msg)}</div>`;
+}
+
+function clearError() {
+  document.getElementById('error-container').innerHTML = '';
+}
+
+// ─────────────────────────────────────────────
+// MAIN REFRESH
+// ─────────────────────────────────────────────
+async function refreshData() {
+  clearError();
+  document.getElementById('dashboard-content').innerHTML = `
+    <div class="loading-state">
+      <div class="spinner"></div>
+      <span>Fetching calendar data…</span>
+    </div>
+  `;
+
+  try {
+    const events = await fetchEvents(currentDate);
+    const metrics = calcMetrics(events, dailyCost);
+    renderDashboard(metrics);
+
+    const now = new Date();
+    document.getElementById('last-refreshed').textContent =
+      `Last updated ${now.toLocaleTimeString('en-AU', {hour:'2-digit', minute:'2-digit'})}`;
+    document.getElementById('status-text').textContent =
+      `Connected · ${metrics.count} event${metrics.count !== 1 ? 's' : ''} loaded`;
+  } catch (err) {
+    showError(err.message);
+    document.getElementById('dashboard-content').innerHTML = `
+      <div class="empty-state"><span class="emoji">❌</span>${escapeHtml(err.message)}</div>
+    `;
+  }
+}
+</script>
+</body>
+</html>
